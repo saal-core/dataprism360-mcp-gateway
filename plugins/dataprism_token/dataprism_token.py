@@ -220,7 +220,7 @@ class DataPrismTokenPlugin(Plugin):
         entry[1] += 1
         if entry[1] >= self._cfg.failed_per_ip_per_minute:
             entry[2] = now + self._cfg.ip_block_seconds
-            logger.warning("DataPrism token plugin: pausing introspection for a client IP after %s bad tokens", entry[1])
+            logger.warning("DataPrism token plugin: pausing introspection for a client IP after %s bad tokens", entry[1])  # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
         if len(self._failures) > self._cfg.cache_size:
             self._failures.pop(next(iter(self._failures)))
 
@@ -276,7 +276,7 @@ class DataPrismTokenPlugin(Plugin):
                     headers={"Authorization": f"Bearer {await self._gateway_token()}"},
                 )
             except httpx.HTTPError as exc:
-                logger.warning("DataPrism token plugin: Exchange unreachable: %s", type(exc).__name__)
+                logger.warning("DataPrism token plugin: Exchange unreachable: %s", type(exc).__name__)  # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
                 return None
             if response.status_code != 401:
                 break
@@ -284,7 +284,7 @@ class DataPrismTokenPlugin(Plugin):
             if attempt == 0:
                 logger.info("DataPrism token plugin: Exchange refused the gateway token; retrying with a new one")
         if response.status_code != 200:
-            logger.warning("DataPrism token plugin: introspection answered %s", response.status_code)
+            logger.warning("DataPrism token plugin: introspection answered %s", response.status_code)  # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
             return None
         body = response.json()
         return body.get("data", body)  # Exchange wraps answers in {"data": ...}
@@ -322,7 +322,7 @@ class DataPrismTokenPlugin(Plugin):
             try:
                 answer = await self._introspect(token)
             except Exception as exc:  # pylint: disable=broad-except
-                logger.warning("DataPrism token plugin: introspection failed: %s", type(exc).__name__)
+                logger.warning("DataPrism token plugin: introspection failed: %s", type(exc).__name__)  # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
                 answer = None
             if answer is None:
                 return drop_only  # not cached: the next call asks again

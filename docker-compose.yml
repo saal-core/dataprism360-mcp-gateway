@@ -430,6 +430,8 @@ services:
       - PLUGINS_CAN_OVERRIDE_RBAC=true
       # Policy Manager OPA for UnifiedPDPPlugin (plugins/config.yaml)
       - POLICY_MANAGER_OPA_URL=${POLICY_MANAGER_OPA_URL}
+      # DataPrism Exchange introspection for X-DataPrism-Token (DataPrismTokenPlugin, plugins/config.yaml)
+      - DATAPRISM_TOKEN_INTROSPECT_URL=${DATAPRISM_TOKEN_INTROSPECT_URL:-}
       - PLUGINS_CONFIG_FILE=${PLUGINS_CONFIG_FILE:-plugins/config.yaml}
       - PLUGINS_CAN_OVERRIDE_AUTH_HEADERS=${PLUGINS_CAN_OVERRIDE_AUTH_HEADERS:-false}
       - PRIMARY_WORKER_ELECTION_BACKEND=${PRIMARY_WORKER_ELECTION_BACKEND:-filelock} # filelock (per host) or redis (per cluster)

@@ -1314,6 +1314,28 @@ plugins:
         timeout_ms: 1000
         parallel_evaluation: true
 
+  # DataPrism personal MCP tokens: swaps X-DataPrism-Token: dpm_... for the
+  # owner's Keycloak access token from DataPrism Exchange, then removes the header.
+  # Calls Exchange as SSO_KEYCLOAK_CLIENT_ID's service account. Keep
+  # PLUGINS_CAN_OVERRIDE_AUTH_HEADERS=false: the token is never sent in Authorization.
+  - name: "DataPrismTokenPlugin"
+    kind: "plugins.dataprism_token.dataprism_token.DataPrismTokenPlugin"
+    description: "Swaps a DataPrism personal MCP token for its owner's Keycloak access token"
+    version: "0.1.0"
+    author: "DataPrism"
+    hooks: ["http_pre_request"]
+    tags: ["authentication", "security", "dataprism"]
+    mode: "sequential"
+    priority: 5
+    conditions: []
+    config:
+      introspect_url: '{{ env.DATAPRISM_TOKEN_INTROSPECT_URL | default("") }}'
+      path_pattern: "^/servers/[^/]+/mcp/?$"
+      timeout_seconds: 2.0
+      max_cache_seconds: 30
+      failed_per_ip_per_minute: 20
+      ip_block_seconds: 300
+
   # JWT Claims Extraction — extracts claims for downstream Cedar/OPA authorization
   - name: "JwtClaimsExtractionPlugin"
     kind: "plugins.jwt_claims_extraction.jwt_claims_extraction.JwtClaimsExtractionPlugin"

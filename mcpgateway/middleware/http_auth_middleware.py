@@ -123,8 +123,12 @@ async def run_pre_request_hooks(
 
         # Normalize to lowercase keys to avoid duplicate logical headers from
         # casing differences (e.g. "Authorization" vs "authorization").
-        merged_headers = {k.lower(): v for k, v in headers.items()}
-        merged_headers.update({k.lower(): v for k, v in modified_headers_dict.items()})
+        # A header a plugin sets to "" is removed, so a plugin can consume a
+        # credential header (e.g. X-DataPrism-Token). The guard above still keeps
+        # the client's auth headers: a plugin cannot remove them either.
+        removed = {k.lower() for k, v in modified_headers_dict.items() if v == ""}
+        merged_headers = {k.lower(): v for k, v in headers.items() if k.lower() not in removed}
+        merged_headers.update({k.lower(): v for k, v in modified_headers_dict.items() if k.lower() not in removed})
         logger.debug(f"Pre-request hook modified headers: {list(modified_headers_dict.keys())}")
         return merged_headers, global_context, context_table
 

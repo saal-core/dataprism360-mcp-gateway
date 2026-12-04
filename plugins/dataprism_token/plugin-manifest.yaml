@@ -1,0 +1,14 @@
+description: "Swaps a DataPrism personal MCP token (X-DataPrism-Token: dpm_...) for its owner's Keycloak access token, from DataPrism Exchange."
+author: "DataPrism"
+version: "0.1.0"
+tags: ["authentication", "security", "http", "dataprism"]
+available_hooks:
+  - "http_pre_request"
+default_config:
+  introspect_url: ""
+  path_pattern: "^/servers/[^/]+/mcp/?$"
+  timeout_seconds: 2.0
+  max_cache_seconds: 30
+  cache_size: 10000
+  failed_per_ip_per_minute: 20
+  ip_block_seconds: 300

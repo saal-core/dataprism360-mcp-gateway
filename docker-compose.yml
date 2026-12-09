@@ -94,6 +94,7 @@ services:
     sysctls:
       - net.ipv4.tcp_fin_timeout=15          # Faster cleanup of FIN_WAIT2 sockets
       - net.ipv4.ip_local_port_range=1024 65535  # More ephemeral ports for upstream
+      - net.ipv4.ip_unprivileged_port_start=0    # Non-root nginx binds port 80
     ulimits:
       nofile:
         soft: 65535
@@ -2533,6 +2534,7 @@ services:
     sysctls:
       - net.ipv4.tcp_fin_timeout=15
       - net.ipv4.ip_local_port_range=1024 65535
+      - net.ipv4.ip_unprivileged_port_start=0  # Non-root nginx binds ports 80/443
     ulimits:
       nofile:
         soft: 65535

@@ -45,6 +45,7 @@ ARG ENABLE_PROFILING=false
 #     --build-arg UBI_BASE=<internal-registry>/ubi9/ubi:latest \
 #     --build-arg NODEJS_IMAGE=<internal-registry>/ubi9/nodejs-20:latest \
 #     --build-arg UBI_MINIMAL=<internal-registry>/ubi9/ubi-minimal:latest \
+#     --build-arg WHEELS_REF=<internal-registry>/ubi9/ubi-minimal:latest \
 #     .
 ARG UBI_BASE=registry.access.redhat.com/ubi10:10.2-1792744468
 ARG NODEJS_IMAGE=registry.access.redhat.com/ubi10/nodejs-24:10.2-1792840089
@@ -52,12 +53,15 @@ ARG UBI_MINIMAL=registry.access.redhat.com/ubi10/ubi-minimal:10.2-1792742351
 # Wheel closure stage — used only for s390x and ppc64le where PyPI manylinux
 # binary wheels are unavailable (tiktoken/psycopg/cryptography require native
 # compilation, and psycopg-binary has no s390x wheel at all).
-# For amd64/arm64, WHEELS_REF defaults to UBI_MINIMAL so /wheels is always
-# empty and the install step below always resolves via PyPI.
+# For amd64/arm64, WHEELS_REF defaults to the UBI_MINIMAL image so /wheels is
+# always empty and the install step below always resolves via PyPI.
 # For s390x/ppc64le, the CI pipeline (docker-multiplatform.yml) passes an
 # explicit WHEELS_REF pointing to the lock-hash-tagged wheel image built by
 # the `wheels` job in infra/wheels/Containerfile.
-ARG WHEELS_REF=${UBI_MINIMAL}
+# The default is a literal copy of the UBI_MINIMAL pin (not ${UBI_MINIMAL}) so
+# image scanners can resolve the tag; container-bump-image-versions keeps the
+# two identical. Builds that override UBI_MINIMAL must override WHEELS_REF too.
+ARG WHEELS_REF=registry.access.redhat.com/ubi10/ubi-minimal:10.2-1792742351
 FROM ${WHEELS_REF} AS wheels
 RUN mkdir -p /wheels
 

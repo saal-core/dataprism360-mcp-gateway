@@ -164,8 +164,7 @@ If not using Dev Containers, set up manually:
 
 ???+ check "SonarQube analysis"
 
-    - [ ] `make sonar-up-docker`
-    - [ ] `make sonar-submit-docker` - ensure no critical violations
+    - [ ] `make sonar-submit-docker` (with `SONAR_HOST_URL` pointing at your SonarQube server) - ensure no critical violations
 
 ---
 

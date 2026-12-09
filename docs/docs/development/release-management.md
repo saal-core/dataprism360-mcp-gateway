@@ -558,13 +558,10 @@ make monitoring-down
 
 ### 9.1 SonarQube analysis
 
-Start SonarQube and submit a scan:
+Submit a scan to your SonarQube server (no server is bundled with the repo):
 
 ```bash
-# Start SonarQube (pick your runtime)
-make sonar-up-docker    # or: make sonar-up-podman
-
-# Submit the scan
+export SONAR_HOST_URL=<your-sonarqube-url>
 make sonar-submit-docker  # or: make sonar-submit-podman
 ```
 
@@ -1444,7 +1441,7 @@ make monitoring-down
 # 11. Security & analysis
 make semgrep
 make sbom
-make sonar-up-docker && make sonar-submit-docker
+make sonar-submit-docker   # needs SONAR_HOST_URL set to your SonarQube server
 
 # 12. Helm / Minikube / IaC
 make helm-lint linting-security-kube-linter linting-security-checkov

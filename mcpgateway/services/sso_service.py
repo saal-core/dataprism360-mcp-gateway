@@ -1395,7 +1395,16 @@ class SSOService:
 
         if response.status_code == 200:
             return response.json()
-        logger.error("Token exchange failed for %s: HTTP %s - %s", provider.name, response.status_code, response.text)
+
+        # Some IdPs echo request parameters (code, client_secret) in error bodies;
+        # redact and bound the body the same way OAuthManager does before logging.
+        from mcpgateway.services.oauth_manager import OAuthManager  # pylint: disable=import-outside-toplevel
+
+        parsed_error = OAuthManager._parse_token_response(response)  # pylint: disable=protected-access
+        if not isinstance(parsed_error, dict):
+            parsed_error = {"raw_response": str(parsed_error)}
+        error_payload = OAuthManager._redact_token_response(parsed_error)  # pylint: disable=protected-access
+        logger.error("Token exchange failed for %s: HTTP %s - %s", provider.name, response.status_code, error_payload)
 
         return None
 

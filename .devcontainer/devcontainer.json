@@ -9,6 +9,7 @@
       "version": "lts"
     }
   },
+  "remoteUser": "vscode",
   "postCreateCommand": ".devcontainer/postCreateCommand.sh",
   "customizations": {
     "vscode": {

@@ -19,6 +19,7 @@ setup() {
 ARG UBI_BASE=registry.access.redhat.com/ubi10:10.2-1784581466
 ARG NODEJS_IMAGE=registry.access.redhat.com/ubi10/nodejs-24:10.2-1784624696
 ARG UBI_MINIMAL=registry.access.redhat.com/ubi10/ubi-minimal:10.2-1784581369
+ARG WHEELS_REF=registry.access.redhat.com/ubi10/ubi-minimal:10.2-1784581369
 FROM ${UBI_BASE}
 EOF
     cat > "$TEST_DIR/wheels.Containerfile" <<'EOF'
@@ -146,6 +147,33 @@ write_tags() {  # write_tags <fixture-name> <tag>...
     root_pin=$(grep '^ARG UBI_MINIMAL=' "$CONTAINERFILE_PATH")
     wheels_pin=$(grep '^ARG UBI_MINIMAL=' "$WHEELS_CONTAINERFILE_PATH")
     [ "$root_pin" = "$wheels_pin" ]
+}
+
+@test "moves the WHEELS_REF default with UBI_MINIMAL" {
+    write_tags ubi10.json        "10.2-1784581466"
+    write_tags nodejs.json       "10.2-1784624696"
+    write_tags ubi-minimal.json  "10.2-1784669047"
+
+    run "$SCRIPT"
+    [ "$status" -eq 0 ]
+
+    run grep '^ARG WHEELS_REF=' "$CONTAINERFILE_PATH"
+    [ "$output" = "ARG WHEELS_REF=registry.access.redhat.com/ubi10/ubi-minimal:10.2-1784669047" ]
+    [ ! -e "${CONTAINERFILE_PATH}.bak" ]
+}
+
+@test "dies when the WHEELS_REF default has diverged from UBI_MINIMAL" {
+    sed -i.bak 's|^ARG WHEELS_REF=.*|ARG WHEELS_REF=registry.access.redhat.com/ubi10/ubi-minimal:10.2-1784581368|' "$CONTAINERFILE_PATH"
+    rm -f "${CONTAINERFILE_PATH}.bak"
+    cp "$CONTAINERFILE_PATH" "$TEST_DIR/Containerfile.orig"
+    write_tags ubi10.json        "10.2-1784669000"
+    write_tags nodejs.json       "10.2-1784669001"
+    write_tags ubi-minimal.json  "10.2-1784669047"
+
+    run "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"WHEELS_REF default differs from UBI_MINIMAL"* ]]
+    cmp "$CONTAINERFILE_PATH" "$TEST_DIR/Containerfile.orig"
 }
 
 @test "dies when the wheels Containerfile lacks the UBI_MINIMAL pin" {

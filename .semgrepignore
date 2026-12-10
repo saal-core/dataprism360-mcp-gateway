@@ -21,3 +21,21 @@ reports/
 # in some checkouts.
 mcp.db
 *.log
+
+# Not shipped in the gateway image. Paths start with "/" so they match only
+# at the repo root: mcpgateway/scripts/, tests/scripts/ and the like stay
+# scanned. Runtime code under mcpgateway/ (including the builder CLI's
+# Python), tests/ and plugins/ is still scanned.
+#
+# Sample nginx configs (docker-compose dev setup) and the Helm chart's
+# optional nginx proxy configmap. Our deployed edge is Kong, not these.
+/infra/
+/charts/
+# Documentation, including the config snippets embedded in it.
+/docs/
+# Developer and CI helper scripts, run by hand or in CI, never deployed.
+/scripts/
+/.github/scripts/
+# Jinja templates (.j2) the builder CLI renders into compose / Kubernetes
+# YAML on the operator's machine. Not HTML, not served to browsers.
+/mcpgateway/tools/builder/templates/

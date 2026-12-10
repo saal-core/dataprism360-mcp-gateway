@@ -165,6 +165,7 @@ def generate_plugin_config(config: MCPStackConfig, output_dir: Path, verbose: bo
         raise FileNotFoundError(f"Template directory not found: {template_dir}")
 
     # YAML files should not use HTML autoescape
+    # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2, python.jinja2.security.audit.autoescape-disabled-false.incorrect-autoescape-disabled -- YAML, not HTML
     env = Environment(loader=FileSystemLoader(str(template_dir)), autoescape=False)  # nosec B701
     template = env.get_template("plugins-config.yaml.j2")
 
@@ -207,7 +208,7 @@ def generate_plugin_config(config: MCPStackConfig, output_dir: Path, verbose: bo
         plugin_data.append(plugin_entry)
 
     # Render template
-    rendered = template.render(plugins=plugin_data)
+    rendered = template.render(plugins=plugin_data)  # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders YAML, not HTML
 
     # Write config file
     config_path = output_dir / "plugins-config.yaml"
@@ -255,6 +256,7 @@ def generate_kubernetes_manifests(config: MCPStackConfig, output_dir: Path, verb
     # Auto-detect and assign env files if not specified
     _auto_detect_env_files(config, output_dir, verbose=verbose)
 
+    # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders Kubernetes YAML, not HTML
     env = Environment(loader=FileSystemLoader(str(template_dir)), autoescape=True)  # nosec B701
 
     # Generate namespace
@@ -293,7 +295,7 @@ def generate_kubernetes_manifests(config: MCPStackConfig, output_dir: Path, verb
                     cert_data["plugins"].append({"name": f"mcp-plugin-{plugin.name.lower()}"})
 
             # Generate cert-manager certificates manifest
-            cert_manager_manifest = cert_manager_template.render(**cert_data)
+            cert_manager_manifest = cert_manager_template.render(**cert_data)  # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders YAML, not HTML
             (output_dir / "cert-manager-certificates.yaml").write_text(cert_manager_manifest)
             if verbose:
                 print("  ✓ cert-manager Certificate CRDs manifest generated")
@@ -344,7 +346,7 @@ def generate_kubernetes_manifests(config: MCPStackConfig, output_dir: Path, verb
 
             # Generate certificate secrets manifest
             if "ca_cert_b64" in cert_data:
-                cert_secrets_manifest = cert_secrets_template.render(**cert_data)
+                cert_secrets_manifest = cert_secrets_template.render(**cert_data)  # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders YAML, not HTML
                 (output_dir / "cert-secrets.yaml").write_text(cert_secrets_manifest)
                 if verbose:
                     print("  ✓ mTLS certificate secrets manifest generated")
@@ -356,7 +358,7 @@ def generate_kubernetes_manifests(config: MCPStackConfig, output_dir: Path, verb
     if infrastructure and infrastructure.postgres and infrastructure.postgres.enabled:
         postgres_config = infrastructure.postgres
         postgres_template = env.get_template("postgres.yaml.j2")
-        postgres_manifest = postgres_template.render(
+        postgres_manifest = postgres_template.render(  # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders YAML, not HTML
             namespace=namespace,
             image=postgres_config.image or "quay.io/sclorg/postgresql-15-c9s:latest",
             database=postgres_config.database or "mcp",
@@ -373,6 +375,7 @@ def generate_kubernetes_manifests(config: MCPStackConfig, output_dir: Path, verb
     if infrastructure and infrastructure.redis and infrastructure.redis.enabled:
         redis_config = infrastructure.redis
         redis_template = env.get_template("redis.yaml.j2")
+        # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders YAML, not HTML
         redis_manifest = redis_template.render(namespace=namespace, image=redis_config.image or "redis:latest")
         (output_dir / "redis-deployment.yaml").write_text(redis_manifest)
         if verbose:
@@ -385,6 +388,7 @@ def generate_kubernetes_manifests(config: MCPStackConfig, output_dir: Path, verb
         plugins_config_path = output_dir / "plugins-config.yaml"
         if plugins_config_path.exists():
             plugins_config_content = plugins_config_path.read_text()
+            # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders YAML, not HTML
             configmap_manifest = configmap_template.render(namespace=namespace, plugins_config=plugins_config_content)
             (output_dir / "plugins-configmap.yaml").write_text(configmap_manifest)
             if verbose:
@@ -452,7 +456,7 @@ def generate_kubernetes_manifests(config: MCPStackConfig, output_dir: Path, verb
     if init_containers:
         gateway_dict["init_containers"] = init_containers
 
-    gateway_manifest = gateway_template.render(**gateway_dict)
+    gateway_manifest = gateway_template.render(**gateway_dict)  # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders YAML, not HTML
     (output_dir / "gateway-deployment.yaml").write_text(gateway_manifest)
 
     # Generate OpenShift Route if configured
@@ -481,6 +485,7 @@ def generate_kubernetes_manifests(config: MCPStackConfig, output_dir: Path, verb
                 if verbose:
                     console.print(f"[yellow]Could not auto-detect OpenShift domain, using default: {openshift_domain}[/yellow]")
 
+        # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders YAML, not HTML
         route_manifest = route_template.render(namespace=namespace, openshift_domain=openshift_domain, tls_termination=openshift_config.tls_termination)
         (output_dir / "gateway-route.yaml").write_text(route_manifest)
         if verbose:
@@ -502,7 +507,7 @@ def generate_kubernetes_manifests(config: MCPStackConfig, output_dir: Path, verb
             if plugin.registry.image_pull_policy:
                 plugin_dict["image_pull_policy"] = plugin.registry.image_pull_policy
 
-        plugin_manifest = gateway_template.render(**plugin_dict)
+        plugin_manifest = gateway_template.render(**plugin_dict)  # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders YAML, not HTML
         (output_dir / f"plugin-{plugin.name.lower()}-deployment.yaml").write_text(plugin_manifest)
 
     if verbose:
@@ -570,13 +575,14 @@ def generate_compose_manifests(config: MCPStackConfig, output_dir: Path, verbose
         "plugins_cert_base": os.path.join(certs_rel_base, "mcp/plugins"),
     }
 
+    # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders compose YAML, not HTML
     env = Environment(loader=FileSystemLoader(str(template_dir)), autoescape=True)  # nosec B701
 
     # Generate compose file
     compose_template = env.get_template("docker-compose.yaml.j2")
     # Convert Pydantic model to dict for template rendering
     config_dict = config.model_dump(exclude_none=True)
-    compose_manifest = compose_template.render(**config_dict, cert_paths=cert_paths)
+    compose_manifest = compose_template.render(**config_dict, cert_paths=cert_paths)  # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2 -- renders YAML, not HTML
     (output_dir / "docker-compose.yaml").write_text(compose_manifest)
 
     if verbose:

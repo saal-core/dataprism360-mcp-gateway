@@ -8532,7 +8532,12 @@ async def admin_update_user(
         if password:
             is_valid, error_msg = validate_password_strength(password, decoded_email, is_admin)
             if not is_valid:
-                return HTMLResponse(content=f'<div class="text-red-500">Password validation failed: {html.escape(error_msg)}</div>', status_code=400, headers={"HX-Retarget": "#edit-user-error"})
+                # error_msg goes through html.escape(); semgrep's raw-html-format rule does not model it.
+                return HTMLResponse(
+                    content=f'<div class="text-red-500">Password validation failed: {html.escape(error_msg)}</div>',  # nosemgrep: python.django.security.injection.raw-html-format.raw-html-format
+                    status_code=400,
+                    headers={"HX-Retarget": "#edit-user-error"},
+                )
 
         await auth_service.update_user(
             email=decoded_email,

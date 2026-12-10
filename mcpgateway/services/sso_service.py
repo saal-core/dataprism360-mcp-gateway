@@ -1404,7 +1404,7 @@ class SSOService:
         if not isinstance(parsed_error, dict):
             parsed_error = {"raw_response": str(parsed_error)}
         error_payload = OAuthManager._redact_token_response(parsed_error)  # pylint: disable=protected-access
-        logger.error("Token exchange failed for %s: HTTP %s - %s", provider.name, response.status_code, error_payload)
+        logger.error("IdP code exchange failed for %s: HTTP %s - %s", provider.name, response.status_code, error_payload)
 
         return None
 

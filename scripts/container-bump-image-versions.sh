@@ -4,6 +4,7 @@
 #
 # Managed pins (full build tags only, e.g. 10.2-1784669047):
 #   Containerfile:               ARG UBI_BASE / NODEJS_IMAGE / UBI_MINIMAL
+#                                (and ARG WHEELS_REF, a literal copy of UBI_MINIMAL)
 #   infra/wheels/Containerfile:  ARG UBI_MINIMAL (must stay identical to root)
 #   infra/nginx/Dockerfile:      ARG NGINX_IMAGE
 #
@@ -109,6 +110,12 @@ main() {
             wheels_value="${wheels_line#ARG "${arg}"=}"
             [ "$wheels_value" = "$value" ] \
                 || die "UBI_MINIMAL pins differ between the Containerfiles ('${value}' vs '${wheels_value}'); reconcile them before bumping"
+            # The root WHEELS_REF default is a literal copy of UBI_MINIMAL.
+            local wheels_ref_line
+            if wheels_ref_line=$(grep -E "^ARG WHEELS_REF=" "$src_file"); then
+                [ "${wheels_ref_line#ARG WHEELS_REF=}" = "$value" ] \
+                    || die "WHEELS_REF default differs from UBI_MINIMAL in $src_file ('${wheels_ref_line#ARG WHEELS_REF=}' vs '${value}'); reconcile them before bumping"
+            fi
         fi
 
         tags=$(fetch_tags "$repo") \
@@ -162,8 +169,15 @@ main() {
             files+=("$WHEELS_CONTAINERFILE_PATH")
         fi
         local f
+        local new_ref="${image_refs[$i]}:${new_tags[$i]}"
         for f in "${files[@]}"; do
-            sed -i.bak "s|^ARG ${arg}=.*|ARG ${arg}=${image_refs[$i]}:${new_tags[$i]}|" "$f" \
+            # One sed per file, so the .bak backup is always the original.
+            # The root WHEELS_REF default moves with UBI_MINIMAL.
+            local exprs=(-e "s|^ARG ${arg}=.*|ARG ${arg}=${new_ref}|")
+            if [ "$arg" = "UBI_MINIMAL" ] && [ "$f" = "$CONTAINERFILE_PATH" ]; then
+                exprs+=(-e "s|^ARG WHEELS_REF=.*|ARG WHEELS_REF=${new_ref}|")
+            fi
+            sed -i.bak "${exprs[@]}" "$f" \
                 || die "failed to update ${arg} in $f"
             echo "  updated $f"
         done

@@ -33,6 +33,12 @@ RUN chmod +x /docker-entrypoint.sh
 # DNS resolution of upstream servers (gateway:4444). Configuration is still
 # validated when nginx starts at runtime via the entrypoint script.
 
+# Run as the unprivileged nginx user. Group 0 keeps TLS keys that cert_init
+# writes as root:root 0640 readable. Binding 80/443 as non-root relies on
+# net.ipv4.ip_unprivileged_port_start=0 (Docker's default; set explicitly in
+# docker-compose.yml for other runtimes).
+USER nginx:0
+
 # Expose HTTP and HTTPS ports
 EXPOSE 80 443
 

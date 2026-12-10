@@ -661,6 +661,39 @@ class TestTokenExchange:
             mock_get_client.return_value = mock_client
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "content_type,body",
+        [
+            ("application/json", '{"error": "invalid_client", "client_secret": "leak-cs-123", "refresh_token": "leak-rt-456"}'),  # pragma: allowlist secret
+            ("application/x-www-form-urlencoded", "error=invalid_client&client_secret=leak-cs-123&refresh_token=leak-rt-456"),  # pragma: allowlist secret
+            ("text/plain", "bad request: client_secret=leak-cs-123 refresh_token=leak-rt-456"),  # pragma: allowlist secret
+        ],
+    )
+    async def test_exchange_code_for_tokens_failure_redacts_error_body(self, sso_service, content_type, body):
+        """IdP error bodies that echo credentials must not reach the log unredacted."""
+        # Third-Party
+        import httpx
+
+        response = httpx.Response(400, headers={"content-type": content_type}, content=body.encode())
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(return_value=response)
+
+        with (
+            patch("mcpgateway.services.http_client_service.get_http_client", new_callable=AsyncMock, return_value=mock_client),
+            patch("mcpgateway.services.sso_service.logger") as mock_logger,
+        ):
+            result = await sso_service._exchange_code_for_tokens(_make_provider(), _make_auth_session(), "code123")
+
+        assert result is None
+        mock_logger.error.assert_called_once()
+        msg, *args = mock_logger.error.call_args.args
+        logged = msg % tuple(args)
+        assert "HTTP 400" in logged
+        assert "leak-cs-123" not in logged
+        assert "leak-rt-456" not in logged
+        assert "[REDACTED]" in logged
+
+    @pytest.mark.asyncio
     async def test_exchange_code_for_tokens_basic_auth(self, sso_service):
         """client_secret_basic: credentials in Authorization header, not in body."""
         mock_response = MagicMock()

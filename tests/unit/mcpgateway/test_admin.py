@@ -11573,6 +11573,25 @@ async def test_admin_update_user_password_invalid(monkeypatch, mock_db, allow_pe
 
 
 @pytest.mark.asyncio
+async def test_admin_update_user_password_invalid_message_is_escaped(monkeypatch, mock_db, allow_permission):
+    monkeypatch.setattr(settings, "email_auth_enabled", True)
+    request = MagicMock(spec=Request)
+    request.form = AsyncMock(return_value=FakeForm({"full_name": "A", "password": "weak", "confirm_password": "weak"}))  # pragma: allowlist secret
+    monkeypatch.setattr("mcpgateway.admin.validate_password_strength", lambda _pw, email="", is_admin=False: (False, "<script>alert(1)</script>"))
+
+    auth_service = MagicMock()
+    auth_service.get_user_by_email = AsyncMock(return_value=SimpleNamespace(email="a@example.com", is_admin=False))
+    auth_service.update_user = AsyncMock(return_value=None)
+    monkeypatch.setattr("mcpgateway.admin.EmailAuthService", lambda db: auth_service)
+
+    response = await admin_update_user("a%40example.com", request=request, db=mock_db, _user={"email": "admin@example.com", "db": mock_db})
+    body = response.body.decode()
+    assert response.status_code == 400
+    assert "<script>" not in body
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in body
+
+
+@pytest.mark.asyncio
 async def test_admin_update_user_passwordless_validation_error(monkeypatch, mock_db, allow_permission):
     from mcpgateway.services.email_auth_service import PasswordValidationError
 

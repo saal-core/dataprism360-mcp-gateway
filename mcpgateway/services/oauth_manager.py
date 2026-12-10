@@ -421,7 +421,7 @@ class OAuthManager:
     # secrets embedded in HTML error pages or stack traces don't survive the
     # length cap (the value can fit entirely inside the truncation window).
     _LEAKY_PARAM_RE = re.compile(
-        r"(?i)\b(access_token|refresh_token|id_token|token|code|secret|key|password|api[_-]?key|client_assertion)=[^&\s\"'<>]+",
+        r"(?i)\b(access_token|refresh_token|id_token|token|code|secret|client_secret|key|password|api[_-]?key|client_assertion)=[^&\s\"'<>]+",
     )
 
     @staticmethod

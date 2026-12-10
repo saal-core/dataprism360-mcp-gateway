@@ -4609,28 +4609,22 @@ osv-scan: osv-scan-source osv-scan-image
 	@echo "✅  osv-scanner checks complete."
 
 # =============================================================================
-# 📡 SONARQUBE ANALYSIS (SERVER + SCANNERS)
+# 📡 SONARQUBE ANALYSIS (SCANNERS)
 # =============================================================================
 # help: 📡 SONARQUBE ANALYSIS
-# help: sonar-deps-podman    - Install podman-compose + supporting tools
-# help: sonar-deps-docker    - Install docker-compose + supporting tools
-# help: sonar-up-podman      - Launch SonarQube with podman-compose
-# help: sonar-up-docker      - Launch SonarQube with docker-compose
 # help: sonar-submit-docker  - Run containerized Sonar Scanner CLI with Docker
 # help: sonar-submit-podman  - Run containerized Sonar Scanner CLI with Podman
 # help: pysonar-scanner      - Run scan with Python wrapper (pysonar-scanner)
 # help: sonar-info           - How to create a token & which env vars to export
 
-.PHONY: sonar-deps-podman sonar-deps-docker sonar-up-podman sonar-up-docker \
-	sonar-submit-docker sonar-submit-podman pysonar-scanner sonar-info
+.PHONY: sonar-submit-docker sonar-submit-podman pysonar-scanner sonar-info
 
 # ───── Configuration ─────────────────────────────────────────────────────
-# server image tag
-SONARQUBE_VERSION   ?= latest
+# No SonarQube server is bundled; point these at your own server.
 SONAR_SCANNER_IMAGE ?= docker.io/sonarsource/sonar-scanner-cli:latest
-# service name inside the container. Override for remote SQ
+# SonarQube server URL
 SONAR_HOST_URL      ?= http://sonarqube:9000
-# compose network name (podman network ls)
+# container network the server is reachable on (podman network ls)
 SONAR_NETWORK       ?= mcp-context-forge_sonarnet
 # analysis props file
 SONAR_PROPS         ?= sonar-code.properties
@@ -4638,30 +4632,6 @@ SONAR_PROPS         ?= sonar-code.properties
 PROJECT_BASEDIR     ?= $(strip $(PWD))
 # Optional auth token: export SONAR_TOKEN=xxxx
 # ─────────────────────────────────────────────────────────────────────────
-
-## ─────────── Dependencies (compose + misc) ─────────────────────────────
-sonar-deps-podman: uv
-	@echo "🔧 Installing podman-compose ..."
-	$(UV_BIN) tool install --quiet podman-compose
-
-sonar-deps-docker: uv
-	@echo "🔧 Ensuring $(COMPOSE_CMD) is available ..."
-	@command -v $(firstword $(COMPOSE_CMD)) >/dev/null || \
-	  $(UV_BIN) tool install --quiet docker-compose
-
-## ─────────── Run SonarQube server (compose) ────────────────────────────
-sonar-up-podman:
-	@echo "🚀 Starting SonarQube (v$(SONARQUBE_VERSION)) with podman-compose ..."
-	SONARQUBE_VERSION=$(SONARQUBE_VERSION) \
-	podman-compose -f podman-compose-sonarqube.yaml up -d
-	@sleep 30 && podman ps | grep sonarqube || echo "⚠️  Server may still be starting."
-
-sonar-up-docker:
-	@echo "🚀 Starting SonarQube (v$(SONARQUBE_VERSION)) with $(COMPOSE_CMD) ..."
-	SONARQUBE_VERSION=$(SONARQUBE_VERSION) \
-	$(COMPOSE_CMD) -f podman-compose-sonarqube.yaml up -d
-	@sleep 30 && $(COMPOSE_CMD) ps | grep sonarqube || \
-	  echo "⚠️  Server may still be starting."
 
 ## ─────────── Containerized Scanner CLI (Docker / Podman) ───────────────
 .PHONY: sonar-submit-docker
@@ -4956,7 +4926,8 @@ container-build:
 			--build-arg PYTHON_VERSION=3.12 \
 			--build-arg UBI_BASE=registry.access.redhat.com/ubi9/ubi:latest \
 			--build-arg NODEJS_IMAGE=registry.access.redhat.com/ubi9/nodejs-20:latest \
-			--build-arg UBI_MINIMAL=registry.access.redhat.com/ubi9/ubi-minimal:latest"; \
+			--build-arg UBI_MINIMAL=registry.access.redhat.com/ubi9/ubi-minimal:latest \
+			--build-arg WHEELS_REF=registry.access.redhat.com/ubi9/ubi-minimal:latest"; \
 	else \
 		FIPS_ARG="--build-arg ENABLE_FIPS=false"; \
 	fi; \
@@ -5633,21 +5604,6 @@ compose-ui-config-check:
 	fi
 	$(COMPOSE_CMD) -f $(COMPOSE_FILE) --profile ui config --quiet
 	@echo "✅ 'ui' profile compose config is valid"
-
-compose-upgrade-pg18: compose-validate
-	@echo "⚠️  This will upgrade Postgres 17 -> 18"
-	@echo "⚠️  Make sure you have a backup!"
-	@read -p "Continue? [y/N] " confirm && [ "$$confirm" = "y" ] || exit 1
-	@echo "🔄 Running Postgres upgrade..."
-	$(COMPOSE) -f $(COMPOSE_FILE) -f compose.upgrade.yml run --rm pg-upgrade
-	@echo "🔧 Copying pg_hba.conf from old cluster..."
-	@$(COMPOSE) -f $(COMPOSE_FILE) -f compose.upgrade.yml run --rm pg-upgrade sh -c \
-		"cp /var/lib/postgresql/OLD/pg_hba.conf /var/lib/postgresql/18/docker/pg_hba.conf && \
-		 echo '✅ pg_hba.conf copied successfully'"
-	@echo "✅ Upgrade complete!"
-	@echo "📝 Next steps:"
-	@echo "   1. Update docker-compose.yml to use postgres:18"
-	@echo "   2. Run: make compose-up"
 
 compose-up: compose-validate
 	@echo "🚀  Using $(COMPOSE_CMD); starting stack..."

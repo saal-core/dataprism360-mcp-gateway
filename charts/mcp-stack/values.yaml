@@ -1590,6 +1590,7 @@ nginxProxy:
   sysctls:
     - net.ipv4.tcp_fin_timeout=15
     - net.ipv4.ip_local_port_range=1024 65535
+    - net.ipv4.ip_unprivileged_port_start=0  # image runs as non-root and listens on port 80
 
   resources:
     limits:

@@ -172,11 +172,12 @@ class Vault(Plugin):
                 return secret_value
 
             if not destination_url:
+                # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs a sanitized URL, not the token
                 logger.warning("Vault token entry is bound to mcpServer=%s but the actual destination could not be determined", self._sanitize_url_for_logging(str(mcp_server)))
                 return None
 
             if self._normalize_server_url(str(mcp_server)) != self._normalize_server_url(destination_url):
-                logger.warning(
+                logger.warning(  # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs sanitized URLs only
                     "Vault token mcpServer binding '%s' does not match actual destination '%s'",
                     self._sanitize_url_for_logging(str(mcp_server)),
                     self._sanitize_url_for_logging(destination_url),
@@ -185,6 +186,7 @@ class Vault(Plugin):
 
             return secret_value
 
+        # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs the value's type name only
         logger.error("Vault token entry has unsupported type: %s", type(raw_value).__name__)
         return None
 
@@ -362,6 +364,7 @@ class Vault(Plugin):
         try:
             vault_tokens = orjson.loads(headers[self._vault_header_key])
         except (orjson.JSONDecodeError, TypeError) as e:
+            # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs the parser error, not the header value
             logger.error("Failed to parse vault tokens from header: %s", e)
             # SECURITY: Always remove vault header even on parse error
             del headers[self._vault_header_key]
@@ -372,6 +375,7 @@ class Vault(Plugin):
         del headers[self._vault_header_key]
 
         if not isinstance(vault_tokens, dict):
+            # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs the type name only
             logger.error("Vault tokens header is not a JSON object: %s", type(vault_tokens).__name__)
             return HttpHeaderPayload(root=headers)
         logger.debug("Removed vault header '%s' from headers", self._vault_header_key)
@@ -398,6 +402,7 @@ class Vault(Plugin):
                         continue
                     token_value = resolved
                     token_key_used = key
+                    # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs the system name only
                     logger.debug("Found matching token with complex key for system: %s", parsed_system)
                     break
 
@@ -407,6 +412,7 @@ class Vault(Plugin):
             # Determine how to handle the token based on token_type and AUTH_HEADER tag
             if token_type == "PAT":
                 # Handle Personal Access Token
+                # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs the system name only
                 logger.debug("Processing PAT token for system: %s", parsed_system)
                 # Check if AUTH_HEADER tag is defined
                 if auth_header:
@@ -421,11 +427,13 @@ class Vault(Plugin):
             elif token_type == "OAUTH2" or token_type is None:
                 # Handle OAuth2 token or default behavior (when token_type is missing)
                 if vault_handling == VaultHandling.RAW:
+                    # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs the system name only
                     logger.debug("Set Bearer token for system: %s", parsed_system)
                     headers["authorization"] = f"Bearer {token_value}"
                     modified = True
             else:
                 # Unknown token type, use default behavior
+                # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs the type label from the key, not the token
                 logger.warning("Unknown token type '%s', using default Bearer token", token_type)
                 if vault_handling == VaultHandling.RAW:
                     headers["authorization"] = f"Bearer {token_value}"
@@ -455,7 +463,7 @@ class Vault(Plugin):
             # and delete it directly, once migrated off the deprecated
             # ToolPreInvokePayload.headers field.
             headers["authorization"] = ""
-            logger.warning(
+            logger.warning(  # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs the system name only
                 "Vault tokens provided but no match found for system '%s' - signaling Authorization strip to prevent credential leakage (possible misconfiguration)",
                 system_key,
             )

@@ -369,7 +369,9 @@ PROVIDER_CONFIGS: Dict[str, ProviderConfigDefinition] = {
                 label="Credentials JSON",
                 field_type="textarea",
                 required=False,
-                placeholder='{"type": "service_account", ...}',
+                # Plain words, not a JSON sample: a sample with the key file's
+                # type field matches Trivy's gcp-service-account secret rule.
+                placeholder="Paste the service account key file (JSON)",
                 help_text="Service account JSON content (alternative to file path)",
             ),
         ],
